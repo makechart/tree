@@ -51,7 +51,7 @@ module.exports =
         "depth": "展開層數"
         # config: 選項
         "tree": "樹狀"
-        "cluster": "樹狀圖 ( 葉節點對齊 )"
+        "cluster": "系統樹 ( 葉節點對齊 )"
         "horizontal": "水平"
         "vertical": "垂直"
         "radial": "放射狀"
@@ -234,7 +234,7 @@ mod = ({context, t}) ->
   styles:
     * id: \default, name: {en: "Default", "zh-TW": "預設"}, config: {}
     # 葉節點對齊在同一條線上, 直角折線從上層節點直接分出去, 是演化樹 / 階層分群常見的畫法
-    * id: \dendrogram, name: {en: "Dendrogram", "zh-TW": "樹狀圖"}
+    * id: \dendrogram, name: {en: "Dendrogram", "zh-TW": "系統樹"}
       config:
         layout: {kind: \cluster}
         link: {style: \elbow, color: NEUTRAL, opacity: 0.9, width: 1.2}
@@ -247,7 +247,7 @@ mod = ({context, t}) ->
     * id: \radial, name: {en: "Radial", "zh-TW": "放射狀"}
       config:
         layout: {orientation: \radial}
-    * id: \radial-dendrogram, name: {en: "Radial dendrogram", "zh-TW": "放射樹狀圖"}
+    * id: \radial-dendrogram, name: {en: "Radial dendrogram", "zh-TW": "放射系統樹"}
       config:
         layout: {orientation: \radial, kind: \cluster}
         link: {style: \elbow, opacity: 0.7}
@@ -275,7 +275,7 @@ mod = ({context, t}) ->
       colors: <[#3f7fd8 #e8760a #2a9d74 #d6455d #8a63d2 #b58900 #1f9bb4 #c2549d]>
     c <<<
       layout:
-        kind: type: \choice, values: <[tree cluster]>, default: \tree, desc: {en: "tree places each level at its own depth; cluster ( a dendrogram ) lines all the end nodes up on one edge", "zh-TW": "tree 每一層依深度排列；cluster ( 樹狀圖 ) 讓所有末端節點對齊在同一邊"}
+        kind: type: \choice, values: <[tree cluster]>, default: \tree, desc: {en: "tree places each level at its own depth; cluster ( a dendrogram ) lines all the end nodes up on one edge", "zh-TW": "tree 每一層依深度排列；cluster ( 系統樹 ) 讓所有末端節點對齊在同一邊"}
         orientation: type: \choice, values: <[horizontal vertical radial]>, default: \horizontal, desc: {en: "horizontal grows from left to right, vertical from top to bottom ( like an org chart ), radial outward from the center", "zh-TW": "horizontal 由左往右長，vertical 由上往下長 ( 像組織圖 )，radial 從中心往外長"}
         sort: type: \choice, values: <[none name value]>, default: \none, desc: {en: "order of the children under each node: none keeps the data order, name sorts by name, value puts the largest first", "zh-TW": "每個節點底下子節點的順序：none 照資料順序，name 依名稱，value 由大到小"}
         root-name: type: \text, default: '', desc: {en: "name of the top node added when the data has several top-level items ( always for category columns ); empty hides it and draws them as separate trees", "zh-TW": "資料有多個最上層項目時 ( 用分類欄位時一定如此 ) 補上的頂端節點名稱；空白則不畫它，各自畫成獨立的樹"}
@@ -1042,7 +1042,7 @@ mod = ({context, t}) ->
           switch style
           | \straight => "M#sx #{sy}L#tx #ty"
           | \elbow =>
-            # 樹狀圖 ( cluster ) 的轉折在上層節點, 其他在兩層之間
+            # 系統樹 ( cluster ) 的轉折在上層節點, 其他在兩層之間
             # 卡片寬度不一, 轉折用兩個中心的中點, 同一層的轉折才會對齊
             if hz =>
               mx = if cluster and !box-mode => sx else (s.x + t.x) / 2
