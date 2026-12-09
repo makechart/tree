@@ -202,8 +202,9 @@ mod = ({context, t}) ->
       na = 0
       nb = 0
       for it in items
-        na >?= -(it.lo + it.u * span)
-        nb >?= it.hi - (1 - it.u) * span
+        # 多留 2px, 最外側的字與節點不要貼著邊
+        na >?= 2 - (it.lo + it.u * span)
+        nb >?= it.hi + 2 - (1 - it.u) * span
       # 留白最多佔掉七成, 樹本身至少要有三成的空間
       if na + nb > size * 0.7 =>
         k = size * 0.7 / (na + nb)
@@ -597,7 +598,7 @@ mod = ({context, t}) ->
         m.setAttribute \pointer-events, \none
         if !geo.box and halo != \none =>
           m.setAttribute \stroke, halo
-          m.setAttribute \stroke-width, 3
+          m.setAttribute \stroke-width, 4
           m.setAttribute \stroke-linejoin, \round
           m.setAttribute \paint-order, \stroke
         else <[stroke stroke-width paint-order]>.map -> m.removeAttribute it
@@ -845,28 +846,42 @@ mod = ({context, t}) ->
           it.text = ellipsis it.text, (c - (if it.vtext => m.w(it.vtext) + fs * 0.35 else 0)) >? (fs * 2), m.w
           it.tw = if it.text => m.w(it.text) + (if it.vtext => m.w(it.vtext) + fs * 0.35 else 0) else 0
         # 水平時同一層的上層名稱上下太近就會疊在一起, 由上往下, 跟前一個留著的太近就不寫
+        # 名稱寫在節點的左上或左下 ( 見下面 ), 用它實際佔的上下範圍比
         if hz =>
           for k, g of groups
             last = -Infinity
             g.filter(-> !it.leaf and it.text).map (it) ->
-              if (it.b - last) * H < fs * 1.35 => it.text = it.vtext = ''; it.tw = 0
-              else last := it.b
+              p = it.n.parent and it.n.parent.__it
+              y = it.b * H * 0.92
+              [t, b] = if p and it.b > p.b + 1e-9 => [y + it.r + 2, y + it.r + 2 + fs * 1.15]
+              else [y - it.r - 2 - fs * 1.15, y - it.r - 2]
+              if t < last + 1 => it.text = it.vtext = ''; it.tw = 0
+              else last := b
         # 垂直時末端的名字放在下方, 相鄰節點太近就轉成直的
         rot = !hz and !radial and (leaves.some -> it.tw > gap-px * 0.92)
         list.map (it) ->
           {r, tw} = it
           d = r + GAP
           if !it.text => return it.ext = {x: [-r, r], y: [-r, r]}
+          # 依數值放大的圓點可能比字還高, 外框要取兩者的大者
+          hh = (fs / 2) >? r
           if hz =>
-            it.lab = if it.leaf => {x: d, y: 0, anchor: \start, dy: \.35em} else {x: -d, y: 0, anchor: \end, dy: \.35em}
-            it.ext = if it.leaf => {x: [-r, d + tw], y: [-fs / 2, fs / 2]} else {x: [-d - tw, r], y: [-fs / 2, fs / 2]}
+            # 上層的名字放在節點左邊偏上或偏下: 連進來的線接到節點中間, 寫在正左邊會被線從字中間穿過.
+            # 線從上方斜進來 ( 節點在上層的下方 ) 就寫在左下, 否則寫在左上
+            p = it.n.parent and it.n.parent.__it
+            below = !!(p and it.b > p.b + 1e-9)
+            it.lab = if it.leaf => {x: d, y: 0, anchor: \start, dy: \.35em}
+            else {x: -(r * 0.7 + 2), y: (if below => r + 2 else -(r + 2)), anchor: \end, dy: (if below => \.95em else \-.25em)}
+            it.ext = if it.leaf => {x: [-r, d + tw], y: [-hh, hh]}
+            else if below => {x: [-(r * 0.7 + 2) - tw, r], y: [-r, r + 2 + fs * 1.1]}
+            else {x: [-(r * 0.7 + 2) - tw, r], y: [-(r + 2 + fs * 1.1), r]}
           else if !radial =>
             if it.leaf =>
               it.lab = if rot => {x: d, y: 0, anchor: \start, dy: \.35em, rotate: 90} else {x: 0, y: d, anchor: \middle, dy: \.8em}
-              it.ext = if rot => {x: [-fs / 2, fs / 2], y: [-r, d + tw]} else {x: [-tw / 2, tw / 2], y: [-r, d + fs * 1.1]}
+              it.ext = if rot => {x: [-hh, hh], y: [-r, d + tw]} else {x: [-(tw / 2 >? r), tw / 2 >? r], y: [-r, d + fs * 1.1]}
             else
               it.lab = {x: d, y: 0, anchor: \start, dy: \.35em}
-              it.ext = {x: [-r, d + tw], y: [-fs / 2, fs / 2]}
+              it.ext = {x: [-r, d + tw], y: [-hh, hh]}
 
       # 留白與位置
       geo = {fs, box: box-mode}
@@ -919,7 +934,32 @@ mod = ({context, t}) ->
           deg = it.a * 180 / Math.PI - 90
           left = it.a > Math.PI
           side = (if it.out => 1 else -1) * (if left => -1 else 1)
-          it.lab = {x: side * d, y: 0, anchor: (if side > 0 => \start else \end), dy: \.35em, rotate: (if left => deg + 180 else deg)}
+          # 往內寫的上層名稱會落在連進來的那條線上, 整行往旁邊挪開, 字寫在線的一側
+          it.lab = if it.out => {x: side * d, y: 0, anchor: (if side > 0 => \start else \end), dy: \.35em, rotate: (if left => deg + 180 else deg)}
+          else {x: side * d, y: -2, anchor: (if side > 0 => \start else \end), dy: \-.2em, rotate: (if left => deg + 180 else deg), raised: true}
+        # 上層的名稱互相碰撞 ( 多半在圓心附近 ) 時, 較深的那個不寫. 末端的名字先放, 上層由淺到深.
+        # 每個名稱沿著文字方向取幾個點, 兩個名稱有點靠得比字高還近就算撞到
+        pts-of = (it) ->
+          l = it.lab
+          if l.rotate? =>
+            t = l.rotate * Math.PI / 180
+            [ux, uy, vx, vy] = [Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t)]
+            shift = if l.raised => -2 - fs * 0.5 else 0
+            [sx, sy] = [it.x + ux * l.x + vx * shift, it.y + uy * l.x + vy * shift]
+            [a, b] = if l.anchor == \start => [0, it.tw] else [-it.tw, 0]
+          else
+            [ux, uy] = [1, 0]
+            [sx, sy] = [it.x, it.y + l.y + fs * 0.4]
+            [a, b] = [-it.tw / 2, it.tw / 2]
+          n = Math.ceil((b - a) / (fs * 0.4)) >? 1
+          [0 to n].map (i) -> v = a + (b - a) * i / n; [sx + ux * v, sy + uy * v]
+        kept = []
+        hit = (ps) -> ps.some ([x, y]) -> kept.some ([p, q]) -> (x - p) ** 2 + (y - q) ** 2 < (fs * 0.75) ** 2
+        list.filter(-> it.leaf and it.text).map -> kept ++= pts-of it
+        list.filter(-> !it.leaf and it.text).sort((a, b) -> a.depth - b.depth).map (it) ->
+          ps = pts-of it
+          if hit(ps) => it.text = it.vtext = ''
+          else kept ++= ps
         geo <<< ox: W / 2 - (x0 + x1) / 2, oy: H / 2 - (y0 + y1) / 2, R: R
       else
         xs = list.map (it) -> {u: (if hz => it.u else it.b), lo: it.ext.x.0, hi: it.ext.x.1}

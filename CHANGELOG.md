@@ -13,6 +13,7 @@
  - `node`: dots ( fill / hollow, optionally sized by value ) or `box` cards ( org chart ). in vertical box layouts, end cards are stacked in a column under their parent ( `box.stack` )
  - colors by first-level branch, depth or a single color, with a palette whose colors are all dark enough for thin lines
  - labels: crowded end names shrink and are hidden below `label.minSize`, long names are cut off with an ellipsis, a halo keeps lines from crossing them, radial labels follow the angle
+ - upper-node names are placed beside the incoming line instead of on it ( above-left or below-left in horizontal trees, off to one side of the radius in radial trees ); upper-node names that would overlap are hidden, the deeper one first
  - click a node to collapse / expand its children ( `click.action: collapse`, with an animation ), or to filter by the names under it ( `click.action: filter` ); `collapse.depth` folds deeper levels at first
  - `samples`: organization ( parent column ), project files ( category columns with value ) and animal groups ( radial ), in en and zh-TW
  - `styles`: `default`, `dendrogram`, `org`, `radial`, `radial-dendrogram`, `minimal`
